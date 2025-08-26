@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Detection Logs - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .logs-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+        
+        .lab-info {
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .lab-info h3 {
+            margin: 0 0 10px 0;
+        }
+        
+        .lab-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .stat-item .number {
+            font-size: 1.5em;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .stat-item .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .logs-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .logs-table th,
+        .logs-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .logs-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .logs-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .person-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .person-count.empty {
+            background-color: #e74c3c;
+        }
+        
+        .person-count.occupied {
+            background-color: #27ae60;
+        }
+        
+        .confidence-bar {
+            width: 100px;
+            height: 15px;
+            background-color: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        
+        .confidence-high { background-color: #27ae60; }
+        .confidence-medium { background-color: #f39c12; }
+        .confidence-low { background-color: #e74c3c; }
+        
+        .confidence-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+        }
+        
+        .filter-controls {
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #ecf0f1;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .filter-controls label {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .filter-controls select,
+        .filter-controls input {
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .chart-container {
+            padding: 20px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .timeline-chart {
+            height: 200px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(231, 76, 60, 0.1) 20%, 
+                rgba(39, 174, 96, 0.1) 80%, 
+                transparent 100%);
+            border: 1px solid #ecf0f1;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .timeline-bar {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 20px;
+            border-radius: 10px;
+            opacity: 0.8;
+        }
+        
+        .export-controls {
+            padding: 15px 20px;
+            background-color: #f8f9fa;
+            border-top: 1px solid #ecf0f1;
+            border-radius: 0 0 8px 8px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-success {
+            background-color: #27ae60;
+            color: white;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .no-logs {
+            padding: 40px;
+            text-align: center;
+            color: #7f8c8d;
+        }
+        
+        .no-logs h4 {
+            margin-bottom: 10px;
+        }
+        
+        .real-time-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            background: rgba(39, 174, 96, 0.1);
+            border: 1px solid #27ae60;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #27ae60;
+            margin-left: 15px;
+        }
+        
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #27ae60;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navigation">
+            <div class="nav-brand">
+                <h1>Campus Wrap</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('lab_alerts') }}">Lab Alerts</a>
+                {% if session.role == 'admin' %}
+                    <a href="{{ url_for('manage_lab_monitoring') }}">Lab Config</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </nav>
+
+        <div class="content">
+            <div class="page-header">
+                <h2>📊 Lab Detection Logs</h2>
+                <div class="real-time-indicator">
+                    <div class="pulse-dot"></div>
+                    Real-time monitoring active
+                </div>
+            </div>
+
+            <div class="logs-container">
+                <!-- Lab Information Header -->
+                <div class="lab-info">
+                    <h3>🔬 {{ lab.room_type|title }} {{ lab.room_number }}</h3>
+                    <p>Capacity: {{ lab.capacity }} people | Status: {{ 'Available' if lab.is_available else 'Unavailable' }}</p>
+                    
+                    <div class="lab-stats">
+                        {% set total_logs = logs|length %}
+                        {% set empty_detections = logs|selectattr('persons_detected', 'equalto', 0)|list|length %}
+                        {% set occupied_detections = total_logs - empty_detections %}
+                        {% set avg_confidence = (logs|sum(attribute='detection_confidence') / total_logs) if total_logs > 0 else 0 %}
+                        
+                        <div class="stat-item">
+                            <span class="number">{{ total_logs }}</span>
+                            <span class="label">Total Detections</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="number">{{ occupied_detections }}</span>
+                            <span class="label">Occupied Detections</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="number">{{ empty_detections }}</span>
+                            <span class="label">Empty Detections</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="number">{{ "%.1f"|format(avg_confidence * 100) }}%</span>
+                            <span class="label">Avg Confidence</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="filter-controls">
+                    <label>Show:</label>
+                    <select id="detection-filter" onchange="filterLogs()">
+                        <option value="all">All Detections</option>
+                        <option value="empty">Empty Only</option>
+                        <option value="occupied">Occupied Only</option>
+                    </select>
+                    
+                    <label>Time Range:</label>
+                    <select id="time-filter" onchange="filterLogs()">
+                        <option value="all">All Time</option>
+                        <option value="1h">Last Hour</option>
+                        <option value="4h">Last 4 Hours</option>
+                        <option value="24h">Last 24 Hours</option>
+                    </select>
+                    
+                    <label>Min Confidence:</label>
+                    <input type="range" id="confidence-filter" min="0" max="1" step="0.1" value="0" onchange="filterLogs()">
+                    <span id="confidence-value">0%</span>
+                </div>
+
+                <!-- Detection Logs Table -->
+                {% if logs %}
+                <div class="logs-content">
+                    <table class="logs-table" id="logs-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Person Count</th>
+                                <th>Detection Confidence</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr data-persons="{{ log.persons_detected }}" 
+                                data-confidence="{{ log.detection_confidence or 0 }}" 
+                                data-time="{{ log.detection_time }}">
+                                <td>
+                                    <strong>{{ log.detection_time.split(' ')[1][:8] if ' ' in log.detection_time else log.detection_time[:8] }}</strong>
+                                    <br>
+                                    <small style="color: #7f8c8d;">{{ log.detection_time.split(' ')[0] if ' ' in log.detection_time else 'Today' }}</small>
+                                </td>
+                                <td>
+                                    <span class="person-count {{ 'empty' if log.persons_detected == 0 else 'occupied' }}">
+                                        {% if log.persons_detected == 0 %}
+                                            👤 Empty
+                                        {% else %}
+                                            👥 {{ log.persons_detected }} person{% if log.persons_detected > 1 %}s{% endif %}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if log.detection_confidence %}
+                                        {% set conf_percent = (log.detection_confidence * 100)|round(1) %}
+                                        {% set conf_class = 'high' if log.detection_confidence > 0.7 else ('medium' if log.detection_confidence > 0.4 else 'low') %}
+                                        <div class="confidence-bar">
+                                            <div class="confidence-fill confidence-{{ conf_class }}" 
+                                                 style="width: {{ conf_percent }}%"></div>
+                                            <div class="confidence-text">{{ conf_percent }}%</div>
+                                        </div>
+                                    {% else %}
+                                        <span style="color: #7f8c8d;">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.persons_detected == 0 %}
+                                        <span style="color: #e74c3c;">🔴 Lab Empty</span>
+                                    {% else %}
+                                        <span style="color: #27ae60;">🟢 Lab Occupied</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-primary" onclick="viewSnapshot({{ log.id }})">
+                                        📸 View Snapshot
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="no-logs">
+                    <h4>📭 No Detection Logs Found</h4>
+                    <p>No person detection logs are available for this lab yet.</p>
+                    <p>Detection logs will appear here once the monitoring system starts analyzing the camera feed.</p>
+                </div>
+                {% endif %}
+
+                <!-- Export Controls -->
+                <div class="export-controls">
+                    <button class="btn btn-primary" onclick="exportLogs('csv')">📄 Export CSV</button>
+                    <button class="btn btn-success" onclick="exportLogs('json')">📊 Export JSON</button>
+                    <a href="{{ url_for('lab_alerts') }}" class="btn" style="background-color: #95a5a6; color: white;">
+                        ← Back to Alerts
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Filter logs based on selected criteria
+        function filterLogs() {
+            const detectionFilter = document.getElementById('detection-filter').value;
+            const timeFilter = document.getElementById('time-filter').value;
+            const confidenceFilter = parseFloat(document.getElementById('confidence-filter').value);
+            const confidenceValue = document.getElementById('confidence-value');
+            
+            // Update confidence display
+            confidenceValue.textContent = `${Math.round(confidenceFilter * 100)}%`;
+            
+            const rows = document.querySelectorAll('#logs-table tbody tr');
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                let show = true;
+                
+                const persons = parseInt(row.dataset.persons);
+                const confidence = parseFloat(row.dataset.confidence);
+                const timeStr = row.dataset.time;
+                
+                // Filter by detection type
+                if (detectionFilter === 'empty' && persons > 0) {
+                    show = false;
+                } else if (detectionFilter === 'occupied' && persons === 0) {
+                    show = false;
+                }
+                
+                // Filter by confidence
+                if (confidence < confidenceFilter) {
+                    show = false;
+                }
+                
+                // Filter by time (simplified - would need proper date parsing in production)
+                if (timeFilter !== 'all') {
+                    // This is a simplified implementation
+                    // In production, you'd parse the actual timestamps
+                    const now = new Date();
+                    const logTime = new Date(timeStr);
+                    const hoursDiff = (now - logTime) / (1000 * 60 * 60);
+                    
+                    if (timeFilter === '1h' && hoursDiff > 1) {
+                        show = false;
+                    } else if (timeFilter === '4h' && hoursDiff > 4) {
+                        show = false;
+                    } else if (timeFilter === '24h' && hoursDiff > 24) {
+                        show = false;
+                    }
+                }
+                
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+            });
+            
+            // Show message if no logs visible
+            const tbody = document.querySelector('#logs-table tbody');
+            const existingMessage = document.getElementById('no-results-message');
+            
+            if (visibleCount === 0 && !existingMessage) {
+                const messageRow = document.createElement('tr');
+                messageRow.id = 'no-results-message';
+                messageRow.innerHTML = `
+                    <td colspan="5" style="text-align: center; padding: 40px; color: #7f8c8d;">
+                        🔍 No logs match your filter criteria
+                    </td>
+                `;
+                tbody.appendChild(messageRow);
+            } else if (visibleCount > 0 && existingMessage) {
+                existingMessage.remove();
+            }
+        }
+        
+        // View snapshot functionality (placeholder)
+        function viewSnapshot(logId) {
+            alert(`Snapshot viewing functionality would be implemented here for log ID: ${logId}`);
+            // In a real implementation, this would open a modal or new window
+            // with the camera snapshot taken at the time of detection
+        }
+        
+        // Export logs functionality
+        function exportLogs(format) {
+            const visibleRows = Array.from(document.querySelectorAll('#logs-table tbody tr'))
+                .filter(row => row.style.display !== 'none' && !row.id);
+            
+            if (visibleRows.length === 0) {
+                alert('No logs to export with current filters.');
+                return;
+            }
+            
+            let content;
+            let filename;
+            let mimeType;
+            
+            if (format === 'csv') {
+                // Generate CSV
+                const headers = ['Time', 'Person Count', 'Confidence', 'Status'];
+                const csvRows = [headers.join(',')];
+                
+                visibleRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    const rowData = [
+                        `"${cells[0].textContent.trim().replace(/\n\s+/g, ' ')}"`,
+                        cells[1].textContent.trim(),
+                        cells[2].textContent.trim(),
+                        `"${cells[3].textContent.trim()}"`
+                    ];
+                    csvRows.push(rowData.join(','));
+                });
+                
+                content = csvRows.join('\n');
+                filename = `lab_{{ lab.room_number }}_detection_logs_${new Date().toISOString().split('T')[0]}.csv`;
+                mimeType = 'text/csv';
+            } else if (format === 'json') {
+                // Generate JSON
+                const jsonData = visibleRows.map(row => {
+                    const cells = row.querySelectorAll('td');
+                    return {
+                        time: cells[0].textContent.trim().replace(/\n\s+/g, ' '),
+                        persons_detected: parseInt(row.dataset.persons),
+                        confidence: parseFloat(row.dataset.confidence),
+                        status: cells[3].textContent.trim(),
+                        timestamp: row.dataset.time
+                    };
+                });
+                
+                content = JSON.stringify(jsonData, null, 2);
+                filename = `lab_{{ lab.room_number }}_detection_logs_${new Date().toISOString().split('T')[0]}.json`;
+                mimeType = 'application/json';
+            }
+            
+            // Download file
+            const blob = new Blob([content], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // Auto-refresh logs every 30 seconds
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                location.reload();
+            }
+        }, 30000);
+        
+        // Initialize filters on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            filterLogs();
+        });
+    </script>
+</body>
+</html>

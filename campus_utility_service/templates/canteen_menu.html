@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canteen Menu - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('canteen_menu') }}" class="nav-link active">
+                    <i class="fas fa-utensils"></i> Canteen Menu
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-utensils"></i> Today's Canteen Menu</h1>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="menu-list">
+                {% if menu_items %}
+                <div class="menu-grid">
+                    {% for item in menu_items %}
+                    <div class="menu-card">
+                        <div class="menu-item-details">
+                            <h3>{{ item.item_name }}</h3>
+                            <p class="category">{{ item.category|title if item.category else 'General' }}</p>
+                            <div class="price">₹{{ "%.2f"|format(item.price) }}</div>
+                            <div class="availability-status">
+                                {% if item.is_available %}
+                                <span class="available"><i class="fas fa-check-circle"></i> Available</span>
+                                {% else %}
+                                <span class="unavailable"><i class="fas fa-times-circle"></i> Not Available</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-menu">
+                    <i class="fas fa-utensils"></i>
+                    <p>No menu items available for today.</p>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

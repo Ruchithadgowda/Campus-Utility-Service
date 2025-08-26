@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Availability - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('teacher_availability') }}" class="nav-link active">
+                    <i class="fas fa-chalkboard-teacher"></i> Teacher Availability
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-chalkboard-teacher"></i> Teacher Availability</h1>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if session.role in ['faculty', 'admin'] %}
+            <div class="availability-form-container">
+                <h2>Set Your Availability</h2>
+                <form method="POST" class="availability-form">
+                    <div class="form-group">
+                        <label for="day_of_week">Day of Week:</label>
+                        <select id="day_of_week" name="day_of_week" required>
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option>
+                            <option value="Saturday">Saturday</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start_time">Start Time:</label>
+                            <input type="time" id="start_time" name="start_time" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="end_time">End Time:</label>
+                            <input type="time" id="end_time" name="end_time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="location">Location:</label>
+                        <input type="text" id="location" name="location" placeholder="e.g., Room 201, Staff Room" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="status">Status:</label>
+                        <select id="status" name="status" required>
+                            <option value="available">Available</option>
+                            <option value="busy">Busy</option>
+                            <option value="unavailable">Unavailable</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Update Availability
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
+            <div class="availability-list">
+                <h2>{% if session.role in ['faculty', 'admin'] %}Your Availability{% else %}Faculty Availability{% endif %}</h2>
+                
+                {% if availability %}
+                <div class="availability-grid">
+                    {% for avail in availability %}
+                    <div class="availability-card">
+                        {% if session.role not in ['faculty', 'admin'] or (session.role in ['faculty', 'admin'] and avail.teacher_id != session.user_id) %}
+                        <h3>{{ avail.teacher_name }}</h3>
+                        {% endif %}
+                        <div class="availability-details">
+                            <p><i class="fas fa-calendar"></i> {{ avail.day_of_week }}</p>
+                            <p><i class="fas fa-clock"></i> {{ avail.start_time }} - {{ avail.end_time }}</p>
+                            <p><i class="fas fa-map-marker-alt"></i> {{ avail.location }}</p>
+                            <span class="status-badge status-{{ avail.status }}">{{ avail.status|title }}</span>
+                        </div>
+                        {% if session.role in ['faculty', 'admin'] and avail.teacher_id == session.user_id %}
+                        <div class="availability-actions">
+                            <div class="status-update-buttons" style="margin-bottom: 10px;">
+                                <form method="POST" action="{{ url_for('update_availability_status', avail_id=avail.id) }}" style="display: inline;">
+                                    <input type="hidden" name="status" value="available">
+                                    <button type="submit" class="btn-small" style="background-color: #28a745; margin-right: 5px;">
+                                        <i class="fas fa-check-circle"></i> Available
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('update_availability_status', avail_id=avail.id) }}" style="display: inline;">
+                                    <input type="hidden" name="status" value="busy">
+                                    <button type="submit" class="btn-small" style="background-color: #ffc107; color: #000; margin-right: 5px;">
+                                        <i class="fas fa-clock"></i> Busy
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('update_availability_status', avail_id=avail.id) }}" style="display: inline;">
+                                    <input type="hidden" name="status" value="unavailable">
+                                    <button type="submit" class="btn-small" style="background-color: #dc3545; margin-right: 5px;">
+                                        <i class="fas fa-times-circle"></i> Unavailable
+                                    </button>
+                                </form>
+                            </div>
+                            <form method="POST" action="{{ url_for('delete_availability', avail_id=avail.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this availability?');">
+                                <button type="submit" class="btn-danger btn-small">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="no-data">No availability information found.</p>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

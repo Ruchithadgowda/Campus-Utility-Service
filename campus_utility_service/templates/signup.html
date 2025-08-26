@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-form">
+            <div class="auth-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <h2>Create Account</h2>
+                <p>Join our campus community</p>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST" class="auth-form-content">
+                <div class="form-group">
+                    <label for="full_name">
+                        <i class="fas fa-user"></i>
+                        Full Name
+                    </label>
+                    <input type="text" id="full_name" name="full_name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="username">
+                        <i class="fas fa-at"></i>
+                        Username
+                    </label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">
+                        <i class="fas fa-envelope"></i>
+                        Email
+                    </label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i>
+                        Password
+                    </label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="role">
+                        <i class="fas fa-user-tag"></i>
+                        Select Your Role
+                    </label>
+                    <select id="role" name="role" required>
+                        <option value="">Choose your role...</option>
+                        <option value="student">
+                            <i class="fas fa-graduation-cap"></i> Student
+                        </option>
+                        <option value="faculty">
+                            <i class="fas fa-chalkboard-teacher"></i> Faculty
+                        </option>
+                        <option value="admin">
+                            <i class="fas fa-user-shield"></i> Admin
+                        </option>
+                        <option value="chef">
+                            <i class="fas fa-utensils"></i> Chef
+                        </option>
+                        <option value="buscoordinator">
+                            <i class="fas fa-bus"></i> Bus Coordinator
+                        </option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn-auth-primary">
+                    <i class="fas fa-user-plus"></i>
+                    Create Account
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Already have an account? <a href="{{ url_for('login') }}">Sign In</a></p>
+                <p><a href="{{ url_for('index') }}">← Back to Home</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

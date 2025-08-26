@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Issues & Reports - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .issues-dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .issues-header {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .issues-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--error-gradient);
+        }
+
+        .issues-header h1 {
+            margin: 0;
+            color: #1a202c;
+            font-weight: 700;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .issues-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        .stat-card.critical::before { background: var(--error-gradient); }
+        .stat-card.high::before { background: var(--warning-gradient); }
+        .stat-card.medium::before { background: var(--secondary-gradient); }
+        .stat-card.low::before { background: var(--success-gradient); }
+        .stat-card.open::before { background: var(--primary-gradient); }
+        .stat-card.resolved::before { background: var(--success-gradient); }
+
+        .stat-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+        }
+
+        .stat-card.critical .stat-icon { background: var(--error-gradient); }
+        .stat-card.high .stat-icon { background: var(--warning-gradient); }
+        .stat-card.medium .stat-icon { background: var(--secondary-gradient); }
+        .stat-card.low .stat-icon { background: var(--success-gradient); }
+        .stat-card.open .stat-icon { background: var(--primary-gradient); }
+        .stat-card.resolved .stat-icon { background: var(--success-gradient); }
+
+        .stat-info h3 {
+            margin: 0 0 4px 0;
+            font-size: 0.85rem;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .issues-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        .issues-table-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 20px 24px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 12px;
+            margin: 20px 24px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .filter-btn.active {
+            background: var(--primary-gradient);
+            border-color: transparent;
+            color: white;
+        }
+
+        .issues-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .issues-table th {
+            background: #f8fafc;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .issues-table td {
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
+
+        .issues-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .issue-id {
+            font-weight: 600;
+            color: #4f46e5;
+            font-family: monospace;
+            background: #f0f4ff;
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .issue-type {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary-gradient);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .location-badge {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: 1px solid #d1d5db;
+        }
+
+        .issue-description {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #4b5563;
+            line-height: 1.5;
+        }
+
+        .priority-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .priority-high {
+            background: rgba(239, 68, 68, 0.1);
+            color: #dc2626;
+            border: 2px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .priority-medium {
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+            border: 2px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .priority-low {
+            background: rgba(34, 197, 94, 0.1);
+            color: #16a34a;
+            border: 2px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .priority-critical {
+            background: rgba(220, 38, 38, 0.2);
+            color: #991b1b;
+            border: 2px solid rgba(220, 38, 38, 0.3);
+            animation: pulse-critical 2s infinite;
+        }
+
+        @keyframes pulse-critical {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-open {
+            background: rgba(59, 130, 246, 0.1);
+            color: #2563eb;
+            border: 2px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .status-in_progress {
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+            border: 2px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .status-resolved {
+            background: rgba(34, 197, 94, 0.1);
+            color: #16a34a;
+            border: 2px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .status-closed {
+            background: rgba(107, 114, 128, 0.1);
+            color: #374151;
+            border: 2px solid rgba(107, 114, 128, 0.2);
+        }
+
+        .reporter-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #6b7280;
+        }
+
+        .date-info {
+            color: #6b7280;
+            font-size: 0.85rem;
+        }
+
+        .no-issues {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .no-issues i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+
+        .btn-resolve {
+            background: var(--success-gradient);
+            color: white;
+        }
+
+        .btn-resolve:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 768px) {
+            .issues-dashboard {
+                padding: 16px;
+            }
+            
+            .issues-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .issues-table {
+                font-size: 0.85rem;
+            }
+            
+            .issues-table th,
+            .issues-table td {
+                padding: 12px 8px;
+            }
+            
+            .filter-controls {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('view_rooms') }}" class="nav-link">
+                    <i class="fas fa-door-open"></i> Rooms
+                </a></li>
+                <li><a href="{{ url_for('room_bookings') }}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Room Bookings
+                </a></li>
+                {% if session.role in ['faculty', 'admin'] %}
+                <li><a href="{{ url_for('book_room') }}" class="nav-link">
+                    <i class="fas fa-calendar-plus"></i> Book Room
+                </a></li>
+                {% endif %}
+                <li><a href="{{ url_for('view_issues') }}" class="nav-link active">
+                    <i class="fas fa-exclamation-triangle"></i> Issues
+                </a></li>
+                <li><a href="{{ url_for('report_issue') }}" class="nav-link">
+                    <i class="fas fa-plus-circle"></i> Report Issue
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="issues-dashboard">
+                <div class="issues-header">
+                    <h1><i class="fas fa-exclamation-triangle"></i> Issues & Reports</h1>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <i class="fas fa-info-circle"></i>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Issue Statistics -->
+                <div class="issues-stats">
+                    <div class="stat-card critical">
+                        <div class="stat-content">
+                            <div class="stat-icon"><i class="fas fa-fire"></i></div>
+                            <div class="stat-info">
+                                <h3>Critical</h3>
+                                <div class="stat-number" id="critical-count" data-target="{{ stats.critical if stats else 0 }}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card high">
+                        <div class="stat-content">
+                            <div class="stat-icon"><i class="fas fa-exclamation"></i></div>
+                            <div class="stat-info">
+                                <h3>High Priority</h3>
+                                <div class="stat-number" id="high-count" data-target="{{ stats.high if stats else 0 }}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card open">
+                        <div class="stat-content">
+                            <div class="stat-icon"><i class="fas fa-folder-open"></i></div>
+                            <div class="stat-info">
+                                <h3>Open Issues</h3>
+                                <div class="stat-number" id="open-count" data-target="{{ stats.open if stats else 0 }}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card resolved">
+                        <div class="stat-content">
+                            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-info">
+                                <h3>Resolved</h3>
+                                <div class="stat-number" id="resolved-count" data-target="{{ stats.resolved if stats else 0 }}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="issues-container">
+                    <div class="issues-table-header">
+                        <span><i class="fas fa-list"></i> All Issues</span>
+                    </div>
+                    
+                    <div class="filter-controls">
+                        <button class="filter-btn active" onclick="filterIssues(event, 'all')">All Issues</button>
+                        <button class="filter-btn" onclick="filterIssues(event, 'critical')">Critical</button>
+                        <button class="filter-btn" onclick="filterIssues(event, 'high')">High</button>
+                        <button class="filter-btn" onclick="filterIssues(event, 'open')">Open</button>
+                        <button class="filter-btn" onclick="filterIssues(event, 'resolved')">Resolved</button>
+                    </div>
+
+                    {% if issues %}
+                    <table class="issues-table" id="issuesTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Description</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Reporter</th>
+                                <th>Date</th>
+                                {% if session.role in ['admin', 'buscoordinator'] %}
+                                <th>Actions</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for issue in issues %}
+                            <tr data-priority="{{ issue.priority }}" data-status="{{ issue.status }}">
+                                <td>
+                                    <span class="issue-id">#{{ issue.id }}</span>
+                                </td>
+                                <td>
+                                    <span class="issue-type">
+                                        <i class="fas fa-{% if issue.issue_type == 'technical' %}cog{% elif issue.issue_type == 'maintenance' %}wrench{% elif issue.issue_type == 'safety' %}shield-alt{% elif issue.issue_type == 'transport' %}bus{% else %}question{% endif %}"></i>
+                                        {{ issue.issue_type|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="location-badge">
+                                        <i class="fas fa-map-marker-alt"></i> {{ issue.location }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="issue-description" title="{{ issue.description }}">
+                                        {{ issue.description }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="priority-badge priority-{{ issue.priority }}">
+                                        {% if issue.priority == 'critical' %}
+                                            <i class="fas fa-fire"></i>
+                                        {% elif issue.priority == 'high' %}
+                                            <i class="fas fa-exclamation"></i>
+                                        {% elif issue.priority == 'medium' %}
+                                            <i class="fas fa-minus"></i>
+                                        {% else %}
+                                            <i class="fas fa-chevron-down"></i>
+                                        {% endif %}
+                                        {{ issue.priority|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ issue.status }}">
+                                        {% if issue.status == 'open' %}
+                                            <i class="fas fa-folder-open"></i>
+                                        {% elif issue.status == 'in_progress' %}
+                                            <i class="fas fa-cog fa-spin"></i>
+                                        {% elif issue.status == 'resolved' %}
+                                            <i class="fas fa-check-circle"></i>
+                                        {% else %}
+                                            <i class="fas fa-times-circle"></i>
+                                        {% endif %}
+                                        {{ issue.status|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="reporter-info">
+                                        <i class="fas fa-user"></i>
+                                        {{ issue.reporter_name if issue.reporter_name else 'Anonymous' }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        <i class="fas fa-calendar"></i>
+                                        {{ issue.created_at[:10] }}
+                                    </div>
+                                </td>
+                                {% if session.role in ['admin', 'buscoordinator'] %}
+                                <td>
+                                    <div class="action-buttons">
+                                        {% if issue.status != 'resolved' %}
+                                        <button class="btn-small btn-resolve" onclick="resolveIssue({{ issue.id }})">
+                                            <i class="fas fa-check"></i> Resolve
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="no-issues">
+                        <i class="fas fa-clipboard-check"></i>
+                        <h3>No Issues Found</h3>
+                        <p>Great! There are currently no reported issues in the system.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Animate statistics based on server values
+        document.addEventListener('DOMContentLoaded', function() {
+            const ids = ['critical-count', 'high-count', 'open-count', 'resolved-count'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const target = parseInt(el.getAttribute('data-target') || '0', 10);
+                animateCounter(id, target);
+            });
+        });
+
+        function animateCounter(elementId, targetValue) {
+            const element = document.getElementById(elementId);
+            let current = 0;
+            const increment = Math.ceil(targetValue / 20);
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= targetValue) {
+                    current = targetValue;
+                    clearInterval(timer);
+                }
+                element.textContent = current;
+            }, 50);
+        }
+
+        function filterIssues(ev, filter) {
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            if (ev && ev.target) {
+                ev.target.classList.add('active');
+            }
+
+            // Filter table rows
+            const table = document.getElementById('issuesTable');
+            if (!table) return;
+            const rows = table.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                let show = false;
+                if (filter === 'all') {
+                    show = true;
+                } else if (filter === 'critical' && row.dataset.priority === 'critical') {
+                    show = true;
+                } else if (filter === 'high' && row.dataset.priority === 'high') {
+                    show = true;
+                } else if (filter === 'open' && row.dataset.status === 'open') {
+                    show = true;
+                } else if (filter === 'resolved' && row.dataset.status === 'resolved') {
+                    show = true;
+                }
+                
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        function resolveIssue(issueId) {
+            if (confirm('Are you sure you want to mark this issue as resolved?')) {
+                // Add AJAX call to resolve issue
+                fetch(`/resolve_issue/${issueId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Failed to resolve issue');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error resolving issue');
+                });
+            }
+        }
+    </script>
+</body>
+</html>

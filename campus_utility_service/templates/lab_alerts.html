@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Alert System - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .alert-card {
+            background: white;
+            border-left: 4px solid #e74c3c;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .alert-card.resolved {
+            border-left-color: #27ae60;
+            opacity: 0.7;
+        }
+        
+        .alert-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .alert-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .alert-time {
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+        
+        .alert-message {
+            margin: 10px 0;
+            color: #34495e;
+        }
+        
+        .alert-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn-resolve {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .btn-resolve:hover {
+            background-color: #219a52;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .tab-container {
+            margin: 20px 0;
+        }
+        
+        .tab-buttons {
+            display: flex;
+            background: #ecf0f1;
+            border-radius: 5px 5px 0 0;
+            overflow: hidden;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: #7f8c8d;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-btn.active {
+            background: white;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            background: white;
+            padding: 20px;
+            border-radius: 0 0 5px 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .lab-filter {
+            margin: 15px 0;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            width: 200px;
+        }
+        
+        .confidence-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+            margin-left: 10px;
+        }
+        
+        .confidence-high { background-color: #27ae60; }
+        .confidence-medium { background-color: #f39c12; }
+        .confidence-low { background-color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navigation">
+            <div class="nav-brand">
+                <h1>Campus Wrap</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                {% if session.role in ['admin', 'faculty', 'security'] %}
+                    <a href="{{ url_for('room_monitor') }}">Room Monitor</a>
+                    <a href="{{ url_for('lab_alerts') }}" class="active">Lab Alerts</a>
+                {% endif %}
+                {% if session.role == 'admin' %}
+                    <a href="{{ url_for('manage_lab_monitoring') }}">Lab Config</a>
+                    <a href="{{ url_for('manage_cameras') }}">Cameras</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </nav>
+
+        <div class="content">
+            <div class="page-header">
+                <h2>🚨 Lab Alert System</h2>
+                <p>Monitor lab occupancy and receive alerts when labs are empty during scheduled hours</p>
+            </div>
+
+            <!-- Statistics Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">{{ unresolved_alerts|length }}</div>
+                    <div class="stat-label">Active Alerts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ all_alerts|length }}</div>
+                    <div class="stat-label">Total Alerts Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">
+                        {% set resolved_count = all_alerts|length - unresolved_alerts|length %}
+                        {{ resolved_count }}
+                    </div>
+                    <div class="stat-label">Resolved Alerts</div>
+                </div>
+            </div>
+
+            <!-- Tabs for different views -->
+            <div class="tab-container">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="showTab('unresolved')">🔴 Active Alerts</button>
+                    <button class="tab-btn" onclick="showTab('all')">📋 All Alerts</button>
+                </div>
+                
+                <!-- Active Alerts Tab -->
+                <div id="unresolved-tab" class="tab-content">
+                    <h3>Active Lab Alerts</h3>
+                    <select class="lab-filter" onchange="filterAlerts(this.value, 'unresolved')">
+                        <option value="">All Labs</option>
+                        {% for alert in unresolved_alerts %}
+                            {% if alert[7] not in lab_options %}
+                                {% set _ = lab_options.append(alert[7]) if lab_options is defined else None %}
+                                {% set lab_options = [alert[7]] if lab_options is not defined else lab_options %}
+                            {% endif %}
+                        {% endfor %}
+                        {% for lab in lab_options if lab_options is defined %}
+                            <option value="{{ lab }}">{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    <div id="unresolved-alerts">
+                        {% for alert in unresolved_alerts %}
+                        <div class="alert-card" data-lab="{{ alert[7] }}">
+                            <div class="alert-header">
+                                <div class="alert-title">
+                                    {{ alert[2] }} - Lab {{ alert[7] }}
+                                    {% if alert[4] %}
+                                        {% set conf_class = 'high' if alert[4] > 0.7 else ('medium' if alert[4] > 0.4 else 'low') %}
+                                        <span class="confidence-badge confidence-{{ conf_class }}">
+                                            {{ "%.0f"|format(alert[4] * 100) }}% confidence
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <div class="alert-time">{{ alert[6] }}</div>
+                            </div>
+                            <div class="alert-message">{{ alert[3] }}</div>
+                            <div class="alert-actions">
+                                <button class="btn-resolve" onclick="resolveAlert({{ alert[0] }})">
+                                    ✓ Resolve Alert
+                                </button>
+                                <a href="{{ url_for('lab_detection_logs', lab_id=alert[1]) }}" style="color: #3498db; text-decoration: none; font-size: 12px;">
+                                    📊 View Detection Logs
+                                </a>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert-card" style="border-left-color: #27ae60; text-align: center;">
+                            <div style="color: #27ae60; font-size: 18px;">
+                                🎉 No active alerts! All labs are being monitored properly.
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- All Alerts Tab -->
+                <div id="all-tab" class="tab-content" style="display: none;">
+                    <h3>All Lab Alerts (Last 24 Hours)</h3>
+                    <select class="lab-filter" onchange="filterAlerts(this.value, 'all')">
+                        <option value="">All Labs</option>
+                        {% set all_lab_options = [] %}
+                        {% for alert in all_alerts %}
+                            {% if alert[7] not in all_lab_options %}
+                                {% set _ = all_lab_options.append(alert[7]) %}
+                            {% endif %}
+                        {% endfor %}
+                        {% for lab in all_lab_options %}
+                            <option value="{{ lab }}">{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    <div id="all-alerts">
+                        {% for alert in all_alerts %}
+                        <div class="alert-card {% if alert[5] %}resolved{% endif %}" data-lab="{{ alert[7] }}">
+                            <div class="alert-header">
+                                <div class="alert-title">
+                                    {{ alert[2] }} - Lab {{ alert[7] }}
+                                    {% if alert[5] %}
+                                        <span style="color: #27ae60; font-weight: normal;">(Resolved)</span>
+                                    {% endif %}
+                                    {% if alert[4] %}
+                                        {% set conf_class = 'high' if alert[4] > 0.7 else ('medium' if alert[4] > 0.4 else 'low') %}
+                                        <span class="confidence-badge confidence-{{ conf_class }}">
+                                            {{ "%.0f"|format(alert[4] * 100) }}% confidence
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <div class="alert-time">{{ alert[6] }}</div>
+                            </div>
+                            <div class="alert-message">{{ alert[3] }}</div>
+                            {% if not alert[5] %}
+                            <div class="alert-actions">
+                                <button class="btn-resolve" onclick="resolveAlert({{ alert[0] }})">
+                                    ✓ Resolve Alert
+                                </button>
+                                <a href="{{ url_for('lab_detection_logs', lab_id=alert[1]) }}" style="color: #3498db; text-decoration: none; font-size: 12px;">
+                                    📊 View Detection Logs
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="alert-card" style="border-left-color: #3498db; text-align: center;">
+                            <div style="color: #3498db; font-size: 18px;">
+                                📝 No alerts recorded yet. Lab monitoring system is ready!
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tabs
+            document.getElementById('unresolved-tab').style.display = 'none';
+            document.getElementById('all-tab').style.display = 'none';
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected tab and activate button
+            if (tabName === 'unresolved') {
+                document.getElementById('unresolved-tab').style.display = 'block';
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            } else {
+                document.getElementById('all-tab').style.display = 'block';
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            }
+        }
+        
+        function filterAlerts(labNumber, tabType) {
+            const containerId = tabType === 'unresolved' ? 'unresolved-alerts' : 'all-alerts';
+            const alerts = document.querySelectorAll(`#${containerId} .alert-card`);
+            
+            alerts.forEach(alert => {
+                if (labNumber === '' || alert.dataset.lab === labNumber) {
+                    alert.style.display = 'block';
+                } else {
+                    alert.style.display = 'none';
+                }
+            });
+        }
+        
+        function resolveAlert(alertId) {
+            if (confirm('Are you sure you want to resolve this alert?')) {
+                fetch(`/resolve_lab_alert/${alertId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Alert resolved successfully!');
+                        location.reload();
+                    } else {
+                        alert('Error resolving alert: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Network error occurred while resolving alert.');
+                });
+            }
+        }
+        
+        // Auto-refresh alerts every 30 seconds
+        setInterval(() => {
+            location.reload();
+        }, 30000);
+        
+        // Show notification for new alerts
+        if ({{ unresolved_alerts|length }} > 0) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Campus Lab Alert', {
+                    body: `You have {{ unresolved_alerts|length }} active lab alert(s)`,
+                    icon: '/static/favicon.ico'
+                });
+            }
+        }
+    </script>
+</body>
+</html>

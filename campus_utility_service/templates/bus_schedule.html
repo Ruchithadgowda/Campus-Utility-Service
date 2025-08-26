@@ -1,0 +1,82 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bus Schedule - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('bus_schedule') }}" class="nav-link active">
+                    <i class="fas fa-bus"></i> Bus Schedule
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-bus"></i> Bus Schedule</h1>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="schedule-list">
+                <h2>Today's Bus Schedule</h2>
+                
+                {% if schedules %}
+                <div class="schedule-grid">
+                    {% for schedule in schedules %}
+                    <div class="schedule-card">
+                        <div class="schedule-details">
+                            <h3>Route: {{ schedule.route_name }}</h3>
+                            <p><i class="fas fa-clock"></i> {{ schedule.departure_time }} - {{ schedule.arrival_time }}</p>
+                            <p><i class="fas fa-map-marker-alt"></i> Stops: {{ schedule.stops }}</p>
+                            <p><i class="fas fa-bus"></i> Bus Number: {{ schedule.bus_number }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="no-data">No bus schedules found for today.</p>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

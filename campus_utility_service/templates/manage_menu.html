@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Menu - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="menu-management-container">
+        <h1>Manage Canteen Menu</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas fa-info-circle"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" class="menu-form">
+            <div class="form-group">
+                <label for="item_name">Item Name:</label>
+                <input type="text" id="item_name" name="item_name" required>
+            </div>
+            <div class="form-group">
+                <label for="price">Price:</label>
+                <input type="number" id="price" name="price" required>
+            </div>
+            <div class="form-group">
+                <label for="category">Category:</label>
+                <input type="text" id="category" name="category">
+            </div>
+            <div class="form-group">
+                <label for="availability_date">Availability Date:</label>
+                <input type="date" id="availability_date" name="availability_date">
+            </div>
+            <button type="submit" class="btn-primary">Add Menu Item</button>
+        </form>
+    </div>
+
+    <!-- Current Menu Items -->
+    <div class="menu-items-list">
+        <h2>Current Menu Items</h2>
+        {% if menu_items %}
+        <div class="menu-items-grid">
+            {% for item in menu_items %}
+            <div class="menu-item-card">
+                <h3>{{ item.item_name }}</h3>
+                <div class="item-details">
+                    <p><strong>Price:</strong> ₹{{ "%.2f"|format(item.price) }}</p>
+                    <p><strong>Category:</strong> {{ item.category if item.category else 'N/A' }}</p>
+                    <p><strong>Available:</strong> {{ item.availability_date }}</p>
+                    <p><strong>Status:</strong> 
+                        {% if item.is_available %}
+                        <span class="status-available">Available</span>
+                        {% else %}
+                        <span class="status-unavailable">Unavailable</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="item-actions">
+                    <form method="POST" action="{{ url_for('delete_menu_item', item_id=item.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this menu item?');">
+                        <button type="submit" class="btn-danger btn-small">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="no-data">No menu items found.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

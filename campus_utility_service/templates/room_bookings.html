@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Bookings & Timings - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .bookings-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .booking-stats {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            height: fit-content;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 1.25rem;
+            padding: 4px 12px;
+            border-radius: 8px;
+            color: white;
+        }
+
+        .stat-total { background: var(--primary-gradient); }
+        .stat-pending { background: var(--warning-gradient); }
+        .stat-approved { background: var(--success-gradient); }
+        .stat-rejected { background: var(--error-gradient); }
+
+        .today-schedule {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .schedule-item {
+            display: grid;
+            grid-template-columns: 80px 1fr 120px auto;
+            gap: 16px;
+            align-items: center;
+            padding: 16px;
+            margin: 8px 0;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary-gradient);
+            transition: var(--transition);
+        }
+
+        .schedule-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .time-slot {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #4a5568;
+            text-align: center;
+            background: white;
+            padding: 8px 4px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .room-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .room-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #1a202c;
+            margin-bottom: 4px;
+        }
+
+        .booking-user {
+            font-size: 0.85rem;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .booking-purpose {
+            font-size: 0.8rem;
+            color: #718096;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 4px 8px;
+            border-radius: 6px;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-pending {
+            background: rgba(255, 193, 7, 0.2);
+            color: #b45309;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .status-approved {
+            background: rgba(34, 197, 94, 0.2);
+            color: #166534;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .status-rejected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #991b1b;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .all-bookings-table {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            margin-top: 24px;
+        }
+
+        .table-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 20px 24px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .booking-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .booking-table th {
+            background: #f8fafc;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .booking-table td {
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
+
+        .booking-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .room-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary-gradient);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .room-type-chip {
+            font-size: 0.75rem;
+            background: rgba(107, 114, 128, 0.2);
+            color: #374151;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+
+        .date-chip {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .time-range {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .time-separator {
+            color: #9ca3af;
+        }
+
+        .no-bookings {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .no-bookings i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            background: #f1f5f9;
+            padding: 8px;
+            border-radius: 12px;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .filter-tab.active {
+            background: white;
+            color: #1e293b;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .bookings-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .schedule-item {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            
+            .booking-table {
+                font-size: 0.85rem;
+            }
+            
+            .booking-table th,
+            .booking-table td {
+                padding: 12px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('view_rooms') }}" class="nav-link">
+                    <i class="fas fa-door-open"></i> Rooms
+                </a></li>
+                <li><a href="{{ url_for('room_bookings') }}" class="nav-link active">
+                    <i class="fas fa-calendar-alt"></i> Room Bookings
+                </a></li>
+                {% if session.role in ['faculty', 'admin'] %}
+                <li><a href="{{ url_for('book_room') }}" class="nav-link">
+                    <i class="fas fa-calendar-plus"></i> Book Room
+                </a></li>
+                {% endif %}
+                <li><a href="{{ url_for('view_issues') }}" class="nav-link">
+                    <i class="fas fa-exclamation-triangle"></i> Issues
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-calendar-alt"></i> Room Bookings & Timings</h1>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Booking Statistics and Today's Schedule -->
+            <div class="bookings-container">
+                <div class="booking-stats">
+                    <h3><i class="fas fa-chart-pie"></i> Booking Statistics</h3>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Bookings</span>
+                        <span class="stat-value stat-total">{{ stats.total_bookings or 0 }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Pending Approval</span>
+                        <span class="stat-value stat-pending">{{ stats.pending_bookings or 0 }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Approved</span>
+                        <span class="stat-value stat-approved">{{ stats.approved_bookings or 0 }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Rejected</span>
+                        <span class="stat-value stat-rejected">{{ stats.rejected_bookings or 0 }}</span>
+                    </div>
+                </div>
+
+                <div class="today-schedule">
+                    <h3><i class="fas fa-clock"></i> Today's Schedule</h3>
+                    {% if today_bookings %}
+                        {% for booking in today_bookings %}
+                        <div class="schedule-item">
+                            <div class="time-slot">
+                                {{ booking.start_time }}<br>
+                                <small>to</small><br>
+                                {{ booking.end_time }}
+                            </div>
+                            <div class="room-info">
+                                <span class="room-name">Room {{ booking.room_number }}</span>
+                                <span class="booking-user">
+                                    <i class="fas fa-user"></i> {{ booking.booked_by }}
+                                </span>
+                            </div>
+                            <div class="booking-purpose" title="{{ booking.purpose }}">
+                                {{ booking.purpose }}
+                            </div>
+                            <span class="status-badge status-{{ booking.status }}">
+                                {{ booking.status }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-bookings">
+                            <i class="fas fa-calendar-day"></i>
+                            <p>No bookings scheduled for today</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- All Bookings Table -->
+            <div class="all-bookings-table">
+                <div class="table-header">
+                    <i class="fas fa-list"></i>
+                    All Room Bookings
+                </div>
+                
+                <div class="filter-tabs">
+                    <button class="filter-tab active" onclick="filterBookings('all')">All Bookings</button>
+                    <button class="filter-tab" onclick="filterBookings('pending')">Pending</button>
+                    <button class="filter-tab" onclick="filterBookings('approved')">Approved</button>
+                    <button class="filter-tab" onclick="filterBookings('rejected')">Rejected</button>
+                </div>
+
+                {% if bookings %}
+                <table class="booking-table" id="bookingsTable">
+                    <thead>
+                        <tr>
+                            <th>Room</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Booked By</th>
+                            <th>Purpose</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                        <tr data-status="{{ booking.status }}">
+                            <td>
+                                <span class="room-chip">
+                                    <i class="fas fa-door-open"></i>
+                                    Room {{ booking.room_number }}
+                                </span>
+                                <span class="room-type-chip">{{ booking.room_type|title }}</span>
+                            </td>
+                            <td>
+                                <span class="date-chip">{{ booking.formatted_date }}</span>
+                            </td>
+                            <td>
+                                <div class="time-range">
+                                    <span>{{ booking.formatted_start_time }}</span>
+                                    <span class="time-separator">→</span>
+                                    <span>{{ booking.formatted_end_time }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <i class="fas fa-user"></i> {{ booking.booked_by }}
+                            </td>
+                            <td title="{{ booking.purpose }}">
+                                {{ booking.purpose[:50] }}{% if booking.purpose|length > 50 %}...{% endif %}
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ booking.status }}">
+                                    {{ booking.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-bookings">
+                    <i class="fas fa-calendar-times"></i>
+                    <h3>No Room Bookings Found</h3>
+                    <p>There are currently no room bookings in the system.</p>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function filterBookings(status) {
+            // Update active tab
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Filter table rows
+            const rows = document.querySelectorAll('#bookingsTable tbody tr');
+            rows.forEach(row => {
+                if (status === 'all' || row.dataset.status === status) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Add some interactive effects
+        document.addEventListener('DOMContentLoaded', function() {
+            // Animate stats on load
+            const statValues = document.querySelectorAll('.stat-value');
+            statValues.forEach(stat => {
+                const value = parseInt(stat.textContent);
+                let current = 0;
+                const increment = Math.ceil(value / 20);
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= value) {
+                        current = value;
+                        clearInterval(timer);
+                    }
+                    stat.textContent = current;
+                }, 50);
+            });
+        });
+    </script>
+</body>
+</html>

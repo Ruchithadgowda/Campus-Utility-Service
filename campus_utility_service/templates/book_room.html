@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Room - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('view_rooms') }}" class="nav-link">
+                    <i class="fas fa-door-open"></i> Rooms
+                </a></li>
+                <li><a href="{{ url_for('room_bookings') }}" class="nav-link">
+                    <i class="fas fa-calendar-alt"></i> Room Bookings
+                </a></li>
+                <li><a href="{{ url_for('book_room') }}" class="nav-link active">
+                    <i class="fas fa-calendar-plus"></i> Book Room
+                </a></li>
+                <li><a href="{{ url_for('view_issues') }}" class="nav-link">
+                    <i class="fas fa-exclamation-triangle"></i> Issues
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-calendar-plus"></i> Book a Room</h1>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="booking-form-container">
+                <form method="POST" class="booking-form">
+                    <div class="form-group">
+                        <label for="room_id">Select Room:</label>
+                        <select id="room_id" name="room_id" required>
+                            <option value="">Choose a room...</option>
+                            {% for room in rooms %}
+                            <option value="{{ room.id }}">Room {{ room.room_number }} - {{ room.room_type|title }} (Capacity: {{ room.capacity }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="booking_date">Date:</label>
+                        <input type="date" id="booking_date" name="booking_date" required>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start_time">Start Time:</label>
+                            <input type="time" id="start_time" name="start_time" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="end_time">End Time:</label>
+                            <input type="time" id="end_time" name="end_time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="purpose">Purpose:</label>
+                        <textarea id="purpose" name="purpose" rows="3" placeholder="Describe the purpose of the booking..." required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-calendar-check"></i> Submit Booking Request
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

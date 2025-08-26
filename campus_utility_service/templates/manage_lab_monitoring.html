@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Lab Monitoring - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .config-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 15px 0;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 10px 5px;
+        }
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        .btn-success {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 5px;
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 5px;
+        }
+        
+        .config-table {
+            width: 100%;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+        
+        .config-table th,
+        .config-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .config-table th {
+            background-color: #34495e;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .config-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .status-enabled {
+            background-color: #27ae60;
+        }
+        
+        .status-disabled {
+            background-color: #e74c3c;
+        }
+        
+        .monitoring-controls {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .monitoring-controls h3 {
+            margin-top: 0;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .system-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #27ae60;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .section {
+            margin: 30px 0;
+        }
+        
+        .section h3 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navigation">
+            <div class="nav-brand">
+                <h1>Campus Wrap</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('lab_alerts') }}">Lab Alerts</a>
+                <a href="{{ url_for('manage_lab_monitoring') }}" class="active">Lab Config</a>
+                <a href="{{ url_for('manage_cameras') }}">Cameras</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </nav>
+
+        <div class="content">
+            <div class="page-header">
+                <h2>🔧 Lab Monitoring Configuration</h2>
+                <p>Configure CCTV monitoring for labs to detect empty spaces during scheduled hours</p>
+            </div>
+
+            <!-- Monitoring System Controls -->
+            <div class="monitoring-controls">
+                <h3>🎛️ System Control</h3>
+                <div class="system-status">
+                    <div class="status-indicator"></div>
+                    Lab Monitoring System Active
+                </div>
+                <div class="control-buttons">
+                    <form method="POST" action="{{ url_for('start_lab_monitoring') }}" style="display: inline;">
+                        <button type="submit" class="btn-success">▶️ Start Monitoring</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('stop_lab_monitoring') }}" style="display: inline;">
+                        <button type="submit" class="btn-danger">⏹️ Stop Monitoring</button>
+                    </form>
+                </div>
+                <p style="margin-top: 15px; opacity: 0.9;">
+                    The monitoring system continuously analyzes CCTV feeds to detect person presence in labs.
+                    Alerts are triggered when labs remain empty during scheduled occupancy hours.
+                </p>
+            </div>
+
+            <!-- Add New Lab Monitoring Configuration -->
+            <div class="section">
+                <h3>➕ Add Lab Monitoring</h3>
+                <form method="POST" class="config-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lab_id">Select Lab:</label>
+                            <select name="lab_id" id="lab_id" required>
+                                <option value="">Choose a lab...</option>
+                                {% for lab in labs %}
+                                    <option value="{{ lab.id }}">Lab {{ lab.room_number }} ({{ lab.room_type|title }} - {{ lab.capacity }} capacity)</option>
+                                {% endfor %}
+                            </select>
+                            <div class="help-text">Select the lab room to monitor</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="camera_url">Camera URL:</label>
+                            <input type="url" name="camera_url" id="camera_url" 
+                                   placeholder="http://192.168.1.100:8080/video" required>
+                            <div class="help-text">RTSP, HTTP, or IP camera streaming URL</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="alert_threshold">Alert Threshold (minutes):</label>
+                            <input type="number" name="alert_threshold" id="alert_threshold" 
+                                   value="30" min="5" max="120" required>
+                            <div class="help-text">Trigger alert after lab is empty for this duration</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="alert_email">Alert Email:</label>
+                            <input type="email" name="alert_email" id="alert_email" 
+                                   placeholder="admin@campus.edu">
+                            <div class="help-text">Email address to receive alerts (optional)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="alert_phone">Alert Phone:</label>
+                            <input type="tel" name="alert_phone" id="alert_phone" 
+                                   placeholder="+1234567890">
+                            <div class="help-text">Phone number for SMS alerts (optional)</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <!-- Spacer for alignment -->
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">🚀 Add Lab Monitoring</button>
+                </form>
+            </div>
+
+            <!-- Current Lab Monitoring Configurations -->
+            <div class="section">
+                <h3>📋 Current Monitoring Configurations</h3>
+                {% if monitoring_configs %}
+                <table class="config-table">
+                    <thead>
+                        <tr>
+                            <th>Lab</th>
+                            <th>Camera URL</th>
+                            <th>Alert Threshold</th>
+                            <th>Alert Email</th>
+                            <th>Alert Phone</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for config in monitoring_configs %}
+                        <tr>
+                            <td>
+                                <strong>Lab {{ config.room_number }}</strong>
+                                <br>
+                                <small style="color: #7f8c8d;">{{ config.room_type|title }}</small>
+                            </td>
+                            <td>
+                                <code style="font-size: 11px; background: #ecf0f1; padding: 2px 4px; border-radius: 3px;">
+                                    {{ config.camera_url[:50] }}{% if config.camera_url|length > 50 %}...{% endif %}
+                                </code>
+                            </td>
+                            <td>{{ config.alert_threshold_minutes }} min</td>
+                            <td>{{ config.alert_email or 'Not set' }}</td>
+                            <td>{{ config.alert_phone or 'Not set' }}</td>
+                            <td>
+                                <span class="status-badge {{ 'status-enabled' if config.monitoring_enabled else 'status-disabled' }}">
+                                    {{ 'Enabled' if config.monitoring_enabled else 'Disabled' }}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn-success" onclick="toggleMonitoring({{ config.id }}, {{ 'true' if config.monitoring_enabled else 'false' }})">
+                                    {{ 'Disable' if config.monitoring_enabled else 'Enable' }}
+                                </button>
+                                <button class="btn-danger" onclick="deleteConfig({{ config.id }})">
+                                    &#128465; Delete
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="config-form" style="text-align: center; color: #7f8c8d;">
+                    <h4>No lab monitoring configurations found</h4>
+                    <p>Add your first lab monitoring configuration above to get started.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- System Information -->
+            <div class="section">
+                <h3>📊 System Information</h3>
+                <div class="config-form">
+                    <div class="form-row">
+                        <div>
+                            <h4>🎯 Detection Technology</h4>
+                            <ul style="color: #7f8c8d; font-size: 14px;">
+                                <li>HOG (Histogram of Oriented Gradients) person detection</li>
+                                <li>Real-time video stream processing</li>
+                                <li>Confidence-based filtering (50%+ threshold)</li>
+                                <li>Anti-spam cooldown (5 minutes between alerts)</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4>⚙️ Alert Conditions</h4>
+                            <ul style="color: #7f8c8d; font-size: 14px;">
+                                <li>Empty lab detected for threshold duration</li>
+                                <li>During scheduled business hours only</li>
+                                <li>Based on lab schedule configuration</li>
+                                <li>Email and SMS notifications supported</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleMonitoring(configId, currentStatus) {
+            const action = currentStatus ? 'disable' : 'enable';
+            if (confirm(`Are you sure you want to ${action} monitoring for this lab?`)) {
+                // This would require additional backend endpoint
+                fetch(`/toggle_lab_monitoring/${configId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(`Monitoring ${action}d successfully!`);
+                        location.reload();
+                    } else {
+                        alert(`Error ${action.slice(0, -1)}ing monitoring: ` + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert(`Network error occurred while ${action.slice(0, -1)}ing monitoring.`);
+                });
+            }
+        }
+        
+        function deleteConfig(configId) {
+            if (confirm('Are you sure you want to delete this lab monitoring configuration? This action cannot be undone.')) {
+                // This would require additional backend endpoint
+                fetch(`/delete_lab_monitoring/${configId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Lab monitoring configuration deleted successfully!');
+                        location.reload();
+                    } else {
+                        alert('Error deleting configuration: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Network error occurred while deleting configuration.');
+                });
+            }
+        }
+        
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const cameraUrl = document.getElementById('camera_url').value;
+            const threshold = document.getElementById('alert_threshold').value;
+            
+            // Basic URL validation
+            if (!cameraUrl.match(/^https?:\/\/.+/) && !cameraUrl.match(/^rtsp:\/\/.+/)) {
+                alert('Please enter a valid camera URL (http://, https://, or rtsp://)');
+                e.preventDefault();
+                return;
+            }
+            
+            // Threshold validation
+            if (threshold < 5 || threshold > 120) {
+                alert('Alert threshold must be between 5 and 120 minutes');
+                e.preventDefault();
+                return;
+            }
+        });
+        
+        // Auto-refresh status every 60 seconds
+        setInterval(() => {
+            // You could add code here to check system status
+            console.log('Checking system status...');
+        }, 60000);
+    </script>
+</body>
+</html>

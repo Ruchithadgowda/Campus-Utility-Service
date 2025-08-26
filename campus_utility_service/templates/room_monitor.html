@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Monitor - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('room_monitor') }}" class="nav-link active">
+                    <i class="fas fa-video"></i> Room Monitor
+                </a></li>
+                {% if session.role == 'admin' %}
+                <li><a href="{{ url_for('manage_cameras') }}" class="nav-link">
+                    <i class="fas fa-cog"></i> Manage Cameras
+                </a></li>
+                {% endif %}
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-video"></i> Room Monitor Dashboard</h1>
+                <div class="header-actions">
+                    <button onclick="refreshAll()" class="btn-secondary">
+                        <i class="fas fa-sync-alt"></i> Refresh All
+                    </button>
+                </div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Room Grid -->
+            <div class="rooms-grid">
+                {% if rooms %}
+                    {% for room in rooms %}
+                    <div class="room-card" data-room-id="{{ room.id }}">
+                        <div class="room-header">
+                            <h3><i class="fas fa-door-open"></i> Room {{ room.room_number }}</h3>
+                            <div class="room-type-badge">{{ room.room_type|title }}</div>
+                        </div>
+                        
+                        <div class="room-status">
+                            <div class="occupancy-indicator {{ 'occupied' if room.is_occupied else 'empty' if room.is_occupied is not none else 'unknown' }}">
+                                {% if room.is_occupied %}
+                                    <i class="fas fa-users"></i>
+                                    <span>OCCUPIED</span>
+                                    <small>{{ room.occupancy_count }} people</small>
+                                {% elif room.is_occupied == 0 %}
+                                    <i class="fas fa-user-slash"></i>
+                                    <span>EMPTY</span>
+                                    <small>Available</small>
+                                {% else %}
+                                    <i class="fas fa-question-circle"></i>
+                                    <span>UNKNOWN</span>
+                                    <small>No data</small>
+                                {% endif %}
+                            </div>
+                            
+                            {% if room.last_detected %}
+                            <div class="last-updated">
+                                <i class="fas fa-clock"></i>
+                                <small>Updated: {{ room.last_detected }}</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="room-info">
+                            <div class="info-item">
+                                <span class="label">Capacity:</span>
+                                <span class="value">{{ room.capacity }}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Camera:</span>
+                                <span class="value">
+                                    {% if room.camera_active %}
+                                        <i class="fas fa-video" style="color: #4caf50;"></i> Active
+                                    {% else %}
+                                        <i class="fas fa-video-slash" style="color: #f44336;"></i> Inactive
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if room.confidence_score %}
+                            <div class="info-item">
+                                <span class="label">Confidence:</span>
+                                <span class="value">{{ (room.confidence_score * 100)|round(1) }}%</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="room-actions">
+                            {% if room.camera_active %}
+                            <a href="{{ url_for('camera_feed', room_id=room.id) }}" class="btn-primary btn-small">
+                                <i class="fas fa-eye"></i> View Feed
+                            </a>
+                            {% endif %}
+                            <button onclick="refreshRoom({{ room.id }})" class="btn-secondary btn-small">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="no-rooms">
+                        <i class="fas fa-door-closed"></i>
+                        <p>No rooms available for monitoring.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Activity Logs (for admin/security) -->
+            {% if session.role in ['admin', 'security'] and activity_logs %}
+            <div class="activity-logs-section">
+                <h2><i class="fas fa-history"></i> Recent Camera Access</h2>
+                <div class="activity-logs">
+                    <div class="logs-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>User</th>
+                                    <th>Room</th>
+                                    <th>Action</th>
+                                    <th>IP Address</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in activity_logs %}
+                                <tr>
+                                    <td>{{ log.access_time }}</td>
+                                    <td>{{ log.user_name }}</td>
+                                    <td>Room {{ log.room_number }}</td>
+                                    <td>{{ log.access_type|replace('_', ' ')|title }}</td>
+                                    <td>{{ log.ip_address or 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+    
+    <script>
+        async function refreshRoom(roomId) {
+            try {
+                const response = await fetch(`/room_occupancy_api/${roomId}`);
+                const data = await response.json();
+                
+                // Update the room card with new data
+                const roomCard = document.querySelector(`[data-room-id="${roomId}"]`);
+                if (roomCard && data.room_id) {
+                    updateRoomCard(roomCard, data);
+                }
+                
+            } catch (error) {
+                console.error('Error refreshing room:', error);
+                showNotification('Error refreshing room data', 'error');
+            }
+        }
+
+        function updateRoomCard(roomCard, data) {
+            const indicator = roomCard.querySelector('.occupancy-indicator');
+            const icon = indicator.querySelector('i');
+            const span = indicator.querySelector('span');
+            const small = indicator.querySelector('small');
+            
+            // Remove old classes
+            indicator.classList.remove('occupied', 'empty', 'unknown');
+            
+            if (data.is_occupied) {
+                indicator.classList.add('occupied');
+                icon.className = 'fas fa-users';
+                span.textContent = 'OCCUPIED';
+                small.textContent = `${data.occupancy_count} people`;
+            } else {
+                indicator.classList.add('empty');
+                icon.className = 'fas fa-user-slash';
+                span.textContent = 'EMPTY';
+                small.textContent = 'Available';
+            }
+            
+            // Update confidence if available
+            if (data.confidence_score) {
+                const confidenceEl = roomCard.querySelector('.info-item .value:last-child');
+                if (confidenceEl) {
+                    confidenceEl.textContent = `${(data.confidence_score * 100).toFixed(1)}%`;
+                }
+            }
+        }
+
+        async function refreshAll() {
+            const roomCards = document.querySelectorAll('[data-room-id]');
+            const promises = Array.from(roomCards).map(card => {
+                const roomId = card.getAttribute('data-room-id');
+                return refreshRoom(roomId);
+            });
+            
+            try {
+                await Promise.all(promises);
+                showNotification('All rooms refreshed successfully', 'success');
+            } catch (error) {
+                showNotification('Some rooms failed to refresh', 'error');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type}`;
+            notification.innerHTML = `<i class="fas fa-info-circle"></i> ${message}`;
+            
+            const main = document.querySelector('.main-content');
+            main.insertBefore(notification, main.querySelector('.rooms-grid'));
+            
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Auto-refresh every 5 minutes
+        setInterval(() => {
+            refreshAll();
+        }, 5 * 60 * 1000);
+
+        // Real-time updates simulation (in a real app, you'd use WebSockets)
+        function simulateRealTimeUpdates() {
+            setInterval(() => {
+                const roomCards = document.querySelectorAll('[data-room-id]');
+                if (roomCards.length > 0) {
+                    const randomCard = roomCards[Math.floor(Math.random() * roomCards.length)];
+                    const roomId = randomCard.getAttribute('data-room-id');
+                    refreshRoom(roomId);
+                }
+            }, 30000); // Every 30 seconds
+        }
+
+        // Start real-time simulation
+        document.addEventListener('DOMContentLoaded', function() {
+            // simulateRealTimeUpdates(); // Uncomment for demo
+        });
+    </script>
+
+    <style>
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .room-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .room-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .room-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .room-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .room-type-badge {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .room-status {
+            margin-bottom: 15px;
+        }
+
+        .occupancy-indicator {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .occupancy-indicator.occupied {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .occupancy-indicator.empty {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .occupancy-indicator.unknown {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .occupancy-indicator i {
+            font-size: 24px;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .occupancy-indicator span {
+            font-weight: bold;
+            font-size: 16px;
+            display: block;
+        }
+
+        .occupancy-indicator small {
+            display: block;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        .last-updated {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .room-info {
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .info-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .info-item .label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .info-item .value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .room-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 12px;
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+
+        .no-rooms {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #666;
+            padding: 40px 20px;
+        }
+
+        .no-rooms i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        .activity-logs-section {
+            margin-top: 40px;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .activity-logs-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .logs-table {
+            overflow-x: auto;
+        }
+
+        .logs-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .logs-table th,
+        .logs-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .logs-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .logs-table tr:hover {
+            background: #f9f9f9;
+        }
+
+        @media (max-width: 768px) {
+            .rooms-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .room-actions {
+                flex-direction: column;
+            }
+        }
+
+        /* Alert styles */
+        .alert {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert.alert-success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border-left: 4px solid #4caf50;
+        }
+
+        .alert.alert-error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+
+        .alert.alert-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #2196f3;
+        }
+    </style>
+</body>
+</html>

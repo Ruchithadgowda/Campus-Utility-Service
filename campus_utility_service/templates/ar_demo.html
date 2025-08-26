@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Demo - Smart Campus</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- AR.js (marker-based) -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.0/aframe/build/aframe-ar.js"></script>
+</head>
+<body style="margin: 0; overflow: hidden;">
+    <div class="dashboard-header" style="position: absolute; z-index: 2; left: 16px; right: 16px; top: 16px;">
+        <h1><i class="fas fa-cube"></i> AR Demo</h1>
+        <a href="{{ url_for('dashboard') }}" class="btn-primary"><i class="fas fa-home"></i> Back</a>
+    </div>
+
+    <!-- Simple marker-based AR overlay -->
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+        <!-- Marker: use 'hiro' default marker printed or on screen -->
+        <a-marker preset="hiro">
+            <a-entity position="0 0 0">
+                <a-box position="0 0.5 0" material="color: #667eea; opacity: 0.85;"></a-box>
+                <a-text value="Room 103 (Lab)" position="-0.8 1.2 0" color="#ffffff"></a-text>
+                <a-text value="Capacity: 20" position="-0.8 1.0 0" color="#ffffff"></a-text>
+                <a-text value="Status: Guidance Overlay" position="-0.8 0.8 0" color="#ffffff"></a-text>
+            </a-entity>
+        </a-marker>
+        <a-entity camera></a-entity>
+    </a-scene>
+</body>
+</html>
+
+

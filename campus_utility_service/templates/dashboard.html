@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link active">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('room_status') }}" class="nav-link">
+                    <i class="fas fa-door-open"></i> Room Availability
+                </a></li>
+                
+                {% if session.role == 'student' %}
+                    <li><a href="{{ url_for('view_rooms') }}" class="nav-link">
+                        <i class="fas fa-door-open"></i> View Rooms & Library
+                    </a></li>
+                    <li><a href="{{ url_for('teacher_availability') }}" class="nav-link">
+                        <i class="fas fa-chalkboard-teacher"></i> Teacher Availability
+                    </a></li>
+                    <li><a href="{{ url_for('canteen_menu') }}" class="nav-link">
+                        <i class="fas fa-utensils"></i> Canteen Menu
+                    </a></li>
+                    <li><a href="{{ url_for('bus_schedule') }}" class="nav-link">
+                        <i class="fas fa-bus"></i> Bus Timings
+                    </a></li>
+                    <li><a href="{{ url_for('washroom_status') }}" class="nav-link">
+                        <i class="fas fa-restroom"></i> Washroom Status
+                    </a></li>
+                    <li><a href="{{ url_for('report_issue') }}" class="nav-link">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </a></li>
+                    <li><a href="{{ url_for('events') }}" class="nav-link">
+                        <i class="fas fa-calendar-alt"></i> Events
+                    </a></li>
+                    <li><a href="{{ url_for('notifications') }}" class="nav-link">
+                        <i class="fas fa-bell"></i> Notifications
+                    </a></li>
+                
+                {% elif session.role == 'faculty' %}
+                    <li><a href="{{ url_for('teacher_availability') }}" class="nav-link">
+                        <i class="fas fa-clock"></i> My Availability
+                    </a></li>
+                    <li><a href="{{ url_for('book_room') }}" class="nav-link">
+                        <i class="fas fa-calendar-plus"></i> Book Room
+                    </a></li>
+                    <li><a href="{{ url_for('view_rooms') }}" class="nav-link">
+                        <i class="fas fa-door-open"></i> View Rooms
+                    </a></li>
+                    <li><a href="{{ url_for('canteen_menu') }}" class="nav-link">
+                        <i class="fas fa-utensils"></i> Canteen Menu
+                    </a></li>
+                    <li><a href="{{ url_for('bus_schedule') }}" class="nav-link">
+                        <i class="fas fa-bus"></i> Bus Schedule
+                    </a></li>
+                    <li><a href="{{ url_for('washroom_status') }}" class="nav-link">
+                        <i class="fas fa-restroom"></i> Washroom Status
+                    </a></li>
+                    <li><a href="{{ url_for('report_issue') }}" class="nav-link">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </a></li>
+                    <li><a href="{{ url_for('events') }}" class="nav-link">
+                        <i class="fas fa-calendar-alt"></i> Events
+                    </a></li>
+                    <li><a href="{{ url_for('room_monitor') }}" class="nav-link">
+                        <i class="fas fa-video"></i> Room Monitor
+                    </a></li>
+                    <li><a href="{{ url_for('notifications') }}" class="nav-link">
+                        <i class="fas fa-bell"></i> Notifications
+                    </a></li>
+                
+                {% elif session.role == 'admin' %}
+                    <!-- Admin Management Section -->
+                    <li class="nav-section-header">Management</li>
+                    <li><a href="{{ url_for('manage_users') }}" class="nav-link">
+                        <i class="fas fa-users"></i> Manage Users
+                    </a></li>
+                    <li><a href="{{ url_for('view_issues') }}" class="nav-link">
+                        <i class="fas fa-list-alt"></i> View All Issues
+                    </a></li>
+                    <li><a href="{{ url_for('manage_menu') }}" class="nav-link">
+                        <i class="fas fa-utensils"></i> Manage Menu
+                    </a></li>
+                    <li><a href="{{ url_for('manage_bus') }}" class="nav-link">
+                        <i class="fas fa-bus"></i> Manage Bus
+                    </a></li>
+                    <li><a href="{{ url_for('room_monitor') }}" class="nav-link">
+                        <i class="fas fa-video"></i> Room Monitor
+                    </a></li>
+                    <li><a href="{{ url_for('manage_cameras') }}" class="nav-link">
+                        <i class="fas fa-cog"></i> Manage Cameras
+                    </a></li>
+                    
+                    <!-- Admin Personal Section -->
+                    <li class="nav-section-header">Personal</li>
+                    <li><a href="{{ url_for('teacher_availability') }}" class="nav-link">
+                        <i class="fas fa-clock"></i> My Availability
+                    </a></li>
+                    <li><a href="{{ url_for('book_room') }}" class="nav-link">
+                        <i class="fas fa-calendar-plus"></i> Book Room
+                    </a></li>
+                    <li><a href="{{ url_for('view_rooms') }}" class="nav-link">
+                        <i class="fas fa-door-open"></i> View Rooms
+                    </a></li>
+                    
+                    <!-- Admin General Section -->
+                    <li class="nav-section-header">General</li>
+                    <li><a href="{{ url_for('report_issue') }}" class="nav-link">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </a></li>
+                    <li><a href="{{ url_for('washroom_status') }}" class="nav-link">
+                        <i class="fas fa-restroom"></i> Washroom Status
+                    </a></li>
+                    <li><a href="{{ url_for('events') }}" class="nav-link">
+                        <i class="fas fa-calendar-alt"></i> Events
+                    </a></li>
+                    <li><a href="{{ url_for('canteen_menu') }}" class="nav-link">
+                        <i class="fas fa-utensils"></i> View Menu
+                    </a></li>
+                    <li><a href="{{ url_for('bus_schedule') }}" class="nav-link">
+                        <i class="fas fa-bus"></i> Bus Schedule
+                    </a></li>
+                    <li><a href="{{ url_for('notifications') }}" class="nav-link">
+                        <i class="fas fa-bell"></i> Notifications
+                    </a></li>
+                
+                {% elif session.role == 'chef' %}
+                    <li><a href="{{ url_for('manage_menu') }}" class="nav-link">
+                        <i class="fas fa-utensils"></i> Manage Menu
+                    </a></li>
+                    <li><a href="{{ url_for('report_issue') }}" class="nav-link">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </a></li>
+                    <li><a href="{{ url_for('notifications') }}" class="nav-link">
+                        <i class="fas fa-bell"></i> Notifications
+                    </a></li>
+                
+                {% elif session.role == 'buscoordinator' %}
+                    <li><a href="{{ url_for('manage_bus') }}" class="nav-link">
+                        <i class="fas fa-bus"></i> Manage Bus
+                    </a></li>
+                    <li><a href="{{ url_for('view_issues') }}" class="nav-link">
+                        <i class="fas fa-list-alt"></i> View Issues
+                    </a></li>
+                    <li><a href="{{ url_for('report_issue') }}" class="nav-link">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </a></li>
+                    <li><a href="{{ url_for('notifications') }}" class="nav-link">
+                        <i class="fas fa-bell"></i> Notifications
+                    </a></li>
+                {% endif %}
+                
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1>Welcome back, {{ session.full_name }}!</h1>
+                <div class="header-actions">
+                    {% if session.role not in ['student', 'buscoordinator', 'chef'] %}
+                    <button class=\"btn-voice-alert\" onclick=\"toggleVoiceAlert()\">
+                        <i class=\"fas fa-volume-up\"></i> Voice Alert
+                    </button>
+                    {% endif %}
+                    <div class="notification-badge">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                            <span class="badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <!-- Dashboard Cards -->
+            <div class="dashboard-grid">
+                <!-- Quick Stats -->
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Today's Events</h3>
+                        <p class="stat-number">{{ events|length }}</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Menu Items</h3>
+                        <p class="stat-number">{{ menu_items|length }}</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Notifications</h3>
+                        <p class="stat-number">{{ notifications|length }}</p>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="quick-actions-card">
+                    <h3>Quick Actions</h3>
+                    <div class="action-buttons">
+                        {% if session.role == 'student' %}
+                            <a href="{{ url_for('view_rooms') }}" class="action-btn">
+                                <i class="fas fa-door-open"></i> View Rooms
+                            </a>
+                            <a href="{{ url_for('report_issue') }}" class="action-btn">
+                                <i class="fas fa-exclamation-triangle"></i> Report Issue
+                            </a>
+                        {% elif session.role == 'faculty' %}
+                            <a href="{{ url_for('book_room') }}" class="action-btn">
+                                <i class="fas fa-calendar-plus"></i> Book Room
+                            </a>
+                            <a href="{{ url_for('teacher_availability') }}" class="action-btn">
+                                <i class="fas fa-clock"></i> Set Availability
+                            </a>
+                        {% elif session.role == 'admin' %}
+                            <a href="{{ url_for('teacher_availability') }}" class="action-btn">
+                                <i class="fas fa-clock"></i> Set Availability
+                            </a>
+                            <a href="{{ url_for('manage_users') }}" class="action-btn">
+                                <i class="fas fa-users"></i> Manage Users
+                            </a>
+                            <a href="{{ url_for('report_issue') }}" class="action-btn">
+                                <i class="fas fa-exclamation-triangle"></i> Report Issue
+                            </a>
+                            <a href="{{ url_for('pitch') }}" class="action-btn">
+                                <i class="fas fa-lightbulb"></i> Pitch & Impact
+                            </a>
+                            <a href="{{ url_for('ar_demo') }}" class="action-btn">
+                                <i class="fas fa-cube"></i> AR Demo
+                            </a>
+                        {% elif session.role in ['chef', 'buscoordinator'] %}
+                            <a href="{{ url_for('view_issues') }}" class="action-btn">
+                                <i class="fas fa-list-alt"></i> View Issues
+                            </a>
+                            <a href="{{ url_for('report_issue') }}" class="action-btn">
+                                <i class="fas fa-exclamation-triangle"></i> Report Issue
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Recent Notifications -->
+                {% if notifications %}
+                <div class="notifications-card">
+                    <h3>Recent Notifications</h3>
+                    <div class="notification-list">
+                        {% for notification in notifications[:3] %}
+                        <div class="notification-item">
+                            <div class="notification-icon">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="notification-content">
+                                <p>{{ notification.message }}</p>
+                                <small>{{ notification.created_at }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{{ url_for('notifications') }}" class="view-all-link">View All Notifications</a>
+                </div>
+                {% endif %}
+                
+                <!-- Today's Menu -->
+                {% if menu_items %}
+                <div class="menu-card">
+                    <h3>Today's Menu</h3>
+                    <div class="menu-list">
+                        {% for item in menu_items[:4] %}
+                        <div class="menu-item">
+                            <span class="item-name">{{ item.item_name }}</span>
+                            <span class="item-price">₹{{ item.price }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{{ url_for('canteen_menu') }}" class="view-all-link">View Full Menu</a>
+                </div>
+                {% endif %}
+                
+                <!-- Upcoming Events -->
+                {% if events %}
+                <div class="events-card">
+                    <h3>Upcoming Events</h3>
+                    <div class="events-list">
+                        {% for event in events[:3] %}
+                        <div class="event-item">
+                            <div class="event-date">
+                                <span class="day">{{ event.event_date[-2:] }}</span>
+                                <span class="month">{{ event.event_date[5:7] }}</span>
+                            </div>
+                            <div class="event-details">
+                                <h4>{{ event.title }}</h4>
+                                <p><i class="fas fa-clock"></i> {{ event.event_time }}</p>
+                                <p><i class="fas fa-map-marker-alt"></i> {{ event.location }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{{ url_for('events') }}" class="view-all-link">View All Events</a>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+    
+    <!-- Voice Alert Modal -->
+    {% if session.role not in ['student', 'buscoordinator', 'chef'] %}
+    <div id="voiceAlertModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeVoiceAlert()">&times;</span>
+            <h3><i class="fas fa-volume-up"></i> Library Voice Alert</h3>
+            <p>Please maintain silence in the library area. This is a quiet study zone.</p>
+            <button onclick="playVoiceAlert()" class="btn-primary">
+                <i class="fas fa-play"></i> Play Alert
+            </button>
+        </div>
+    </div>
+    {% endif %}
+    
+    <script>
+        {% if session.role not in ['student', 'buscoordinator', 'chef'] %}
+        function toggleVoiceAlert() {
+            const modal = document.getElementById('voiceAlertModal');
+            if (modal) {
+                modal.style.display = 'block';
+            }
+        }
+        
+        function closeVoiceAlert() {
+            const modal = document.getElementById('voiceAlertModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        function playVoiceAlert() {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance('Please maintain silence in the library. This is a quiet study zone.');
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                speechSynthesis.speak(utterance);
+            } else {
+                alert('Voice synthesis not supported in this browser.');
+            }
+        }
+        {% endif %}
+        
+        // Auto-close alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 300);
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

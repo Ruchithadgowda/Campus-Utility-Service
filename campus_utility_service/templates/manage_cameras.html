@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Cameras - Campus Wrap</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>Campus Wrap</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ session.full_name }}</span>
+                        <span class="user-role">{{ session.role|title }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('room_monitor') }}" class="nav-link">
+                    <i class="fas fa-video"></i> Room Monitor
+                </a></li>
+                <li><a href="{{ url_for('manage_cameras') }}" class="nav-link active">
+                    <i class="fas fa-cog"></i> Manage Cameras
+                </a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a></li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-cog"></i> Manage Cameras</h1>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <i class="fas fa-info-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Add New Camera -->
+            <div class="add-camera-section">
+                <h2><i class="fas fa-plus"></i> Add New Camera</h2>
+                <form method="POST" class="camera-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="room_id">Room:</label>
+                            <select id="room_id" name="room_id" required>
+                                <option value="">Select a room...</option>
+                                {% for room in rooms %}
+                                    <option value="{{ room.id }}">Room {{ room.room_number }} ({{ room.room_type|title }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="camera_name">Camera Name:</label>
+                            <input type="text" id="camera_name" name="camera_name" placeholder="e.g., Room 101 Main Camera" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="camera_url">Camera URL:</label>
+                        <input type="url" id="camera_url" name="camera_url" placeholder="e.g., http://192.168.1.100:8080/video" required>
+                        <small class="help-text">Enter the streaming URL for the camera feed</small>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-plus"></i> Add Camera
+                    </button>
+                </form>
+            </div>
+
+            <!-- Existing Cameras -->
+            <div class="cameras-list-section">
+                <h2><i class="fas fa-video"></i> Existing Cameras ({{ cameras|length }})</h2>
+                
+                {% if cameras %}
+                    <div class="cameras-grid">
+                        {% for camera in cameras %}
+                        <div class="camera-card">
+                            <div class="camera-header">
+                                <h3>{{ camera.camera_name }}</h3>
+                                <div class="camera-status {{ 'active' if camera.is_active else 'inactive' }}">
+                                    <i class="fas fa-circle"></i>
+                                    {{ 'Active' if camera.is_active else 'Inactive' }}
+                                </div>
+                            </div>
+                            
+                            <div class="camera-details">
+                                <div class="detail-item">
+                                    <span class="label">Room:</span>
+                                    <span class="value">{{ camera.room_number }} ({{ camera.room_type|title }})</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="label">URL:</span>
+                                    <span class="value camera-url" title="{{ camera.camera_url }}">
+                                        {{ camera.camera_url[:40] }}{{ '...' if camera.camera_url|length > 40 else '' }}
+                                    </span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="label">Last Checked:</span>
+                                    <span class="value">{{ camera.last_checked or 'Never' }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="camera-actions">
+                                <form method="POST" action="{{ url_for('toggle_camera', camera_id=camera.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn-{{ 'warning' if camera.is_active else 'success' }} btn-small">
+                                        <i class="fas fa-{{ 'pause' if camera.is_active else 'play' }}"></i>
+                                        {{ 'Disable' if camera.is_active else 'Enable' }}
+                                    </button>
+                                </form>
+                                
+                                {% if camera.is_active %}
+                                <a href="{{ url_for('camera_feed', room_id=camera.room_id) }}" class="btn-info btn-small" target="_blank">
+                                    <i class="fas fa-eye"></i> View Feed
+                                </a>
+                                {% endif %}
+                                
+                                <button onclick="testCamera('{{ camera.camera_url }}')" class="btn-secondary btn-small">
+                                    <i class="fas fa-check-circle"></i> Test
+                                </button>
+                                
+                                <form method="POST" action="{{ url_for('delete_camera', camera_id=camera.id) }}" style="display: inline;" 
+                                      onsubmit="return confirm('Are you sure you want to delete this camera? This action cannot be undone.');">
+                                    <button type="submit" class="btn-danger btn-small">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-cameras">
+                        <i class="fas fa-video-slash"></i>
+                        <p>No cameras configured yet.</p>
+                        <p>Use the form above to add your first camera.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+    
+    <!-- Test Camera Modal -->
+    <div id="testCameraModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeTestModal()">&times;</span>
+            <h3><i class="fas fa-video"></i> Camera Test</h3>
+            <div id="testResult">
+                <p>Testing camera connection...</p>
+                <div class="loading"></div>
+            </div>
+            <div id="testVideo" style="display: none;">
+                <video id="testVideoElement" width="100%" height="300" controls>
+                    Your browser does not support video.
+                </video>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function testCamera(cameraUrl) {
+            const modal = document.getElementById('testCameraModal');
+            const testResult = document.getElementById('testResult');
+            const testVideo = document.getElementById('testVideo');
+            const videoElement = document.getElementById('testVideoElement');
+            
+            modal.style.display = 'block';
+            testResult.style.display = 'block';
+            testVideo.style.display = 'none';
+            
+            // Reset previous test
+            videoElement.src = '';
+            
+            testResult.innerHTML = `
+                <p>Testing connection to: <br><code>${cameraUrl}</code></p>
+                <div class="loading"></div>
+            `;
+            
+            // Simulate camera test (in real implementation, you'd make an actual request)
+            setTimeout(() => {
+                try {
+                    // For demo purposes, we'll just show the URL
+                    // In a real implementation, you'd test the actual camera feed
+                    const isValidUrl = cameraUrl.startsWith('http') || cameraUrl.startsWith('rtsp');
+                    
+                    if (isValidUrl) {
+                        testResult.innerHTML = `
+                            <div class="test-success">
+                                <i class="fas fa-check-circle"></i>
+                                <p>Camera URL format is valid!</p>
+                                <p><strong>Note:</strong> This is a basic URL validation. Actual camera connectivity should be tested with the specific camera hardware.</p>
+                            </div>
+                        `;
+                        
+                        // Try to load as video (may not work for all camera types)
+                        videoElement.src = cameraUrl;
+                        testVideo.style.display = 'block';
+                        
+                        videoElement.onerror = function() {
+                            testResult.innerHTML += `
+                                <div class="test-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <p>Cannot display video directly. This might be due to:</p>
+                                    <ul>
+                                        <li>Camera requires special streaming protocols</li>
+                                        <li>CORS restrictions</li>
+                                        <li>Authentication required</li>
+                                        <li>Camera is offline</li>
+                                    </ul>
+                                </div>
+                            `;
+                        };
+                        
+                    } else {
+                        testResult.innerHTML = `
+                            <div class="test-error">
+                                <i class="fas fa-times-circle"></i>
+                                <p>Invalid camera URL format!</p>
+                                <p>Please use a valid HTTP or RTSP URL.</p>
+                            </div>
+                        `;
+                    }
+                } catch (error) {
+                    testResult.innerHTML = `
+                        <div class="test-error">
+                            <i class="fas fa-times-circle"></i>
+                            <p>Error testing camera: ${error.message}</p>
+                        </div>
+                    `;
+                }
+            }, 2000);
+        }
+
+        function closeTestModal() {
+            const modal = document.getElementById('testCameraModal');
+            const videoElement = document.getElementById('testVideoElement');
+            modal.style.display = 'none';
+            videoElement.src = ''; // Stop any playing video
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('testCameraModal');
+            if (event.target == modal) {
+                closeTestModal();
+            }
+        }
+
+        // Form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('.camera-form');
+            const urlInput = document.getElementById('camera_url');
+            
+            form.addEventListener('submit', function(e) {
+                const url = urlInput.value;
+                if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('rtsp://')) {
+                    e.preventDefault();
+                    alert('Please enter a valid URL starting with http://, https://, or rtsp://');
+                    urlInput.focus();
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .add-camera-section,
+        .cameras-list-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .add-camera-section h2,
+        .cameras-list-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #2196f3;
+            padding-bottom: 10px;
+        }
+
+        .camera-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2196f3;
+        }
+
+        .help-text {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .cameras-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .camera-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            transition: box-shadow 0.3s;
+        }
+
+        .camera-card:hover {
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .camera-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .camera-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .camera-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .camera-status.active {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .camera-status.inactive {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .camera-details {
+            margin-bottom: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-item .label {
+            font-weight: 500;
+            color: #666;
+            flex-shrink: 0;
+            margin-right: 10px;
+        }
+
+        .detail-item .value {
+            color: #333;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .camera-url {
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .camera-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary { background: #2196f3; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-info { background: #00bcd4; color: white; }
+        .btn-secondary { background: #757575; color: white; }
+
+        .btn-small:hover { opacity: 0.9; }
+
+        .no-cameras {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .no-cameras i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            position: absolute;
+            right: 15px;
+            top: 10px;
+        }
+
+        .close:hover { color: #000; }
+
+        .loading {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #2196f3;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .test-success {
+            color: #2e7d32;
+            padding: 15px;
+            background: #e8f5e8;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .test-error {
+            color: #c62828;
+            padding: 15px;
+            background: #ffebee;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .test-warning {
+            color: #f57c00;
+            padding: 15px;
+            background: #fff3e0;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .test-warning ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        /* Alert styles */
+        .alert {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert.alert-success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border-left: 4px solid #4caf50;
+        }
+
+        .alert.alert-error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .cameras-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .camera-actions {
+                flex-direction: column;
+            }
+            
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+            }
+        }
+    </style>
+</body>
+</html>
